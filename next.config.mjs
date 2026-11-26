@@ -20,6 +20,19 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./data/annuaire.db", "./data/annuaire.meta.json"],
   },
+  // Une seule adresse publique : www renvoie vers le domaine nu, chemin et
+  // paramètres conservés. Vercel le faisait côté plateforme ; sur Hostinger,
+  // c'est au site de s'en charger.
+  async redirects() {
+    return [
+      {
+        source: "/:chemin*",
+        has: [{ type: "host", value: "www.viteunelectricien.fr" }],
+        destination: "https://viteunelectricien.fr/:chemin*",
+        statusCode: 301,
+      },
+    ];
+  },
   images: {
     remotePatterns: wordpress
       ? [
