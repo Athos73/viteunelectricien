@@ -1,6 +1,6 @@
-import Database from "better-sqlite3";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 export const PAR_PAGE = 30;
 
@@ -45,18 +45,46 @@ export type Zone = {
   code_region?: string;
 };
 
-let instance: Database.Database | null = null;
+/**
+ * Lecture de la base avec `node:sqlite`, le module SQLite intégré à Node.
+ *
+ * L'hébergement Hostinger compile sur une glibc trop ancienne pour les modules
+ * natifs (better-sqlite3 ne s'y installe pas) : le module intégré n'a rien à
+ * compiler. Ses lignes sont des objets sans prototype, que React refuse de
+ * transmettre aux composants client ; on les recopie donc en objets ordinaires.
+ */
+type Requete = {
+  get: (...params: (string | number)[]) => unknown;
+  all: (...params: (string | number)[]) => unknown[];
+};
+
+let instance: { prepare: (sql: string) => Requete } | null = null;
 
 const CHEMIN_DB = join(process.cwd(), "data", "annuaire.db");
 const CHEMIN_META = join(process.cwd(), "data", "annuaire.meta.json");
 
+const ordinaire = (ligne: unknown) =>
+  ligne === undefined ? undefined : { ...(ligne as object) };
+
 function db() {
   if (!instance) {
-    instance = new Database(CHEMIN_DB, {
-      readonly: true,
-      fileMustExist: true,
-    });
-    instance.pragma("query_only = true");
+    const base = new DatabaseSync(CHEMIN_DB, { readOnly: true });
+    base.exec("PRAGMA query_only = true");
+    const cache = new Map<string, ReturnType<typeof base.prepare>>();
+    instance = {
+      prepare(sql) {
+        let stmt = cache.get(sql);
+        if (!stmt) {
+          stmt = base.prepare(sql);
+          cache.set(sql, stmt);
+        }
+        const s = stmt;
+        return {
+          get: (...params) => ordinaire(s.get(...params)),
+          all: (...params) => s.all(...params).map(ordinaire),
+        };
+      },
+    };
   }
   return instance;
 }
@@ -224,7 +252,7 @@ export function rechercheCommunes(q: string, limite: number) {
  * Le contenu ne change qu'à la reconstruction de la base. On lit donc la date
  * que `scripts/build-db.ts` dépose à côté d'elle. À défaut de ce fichier, on
  * retombe sur la date de modification du .db : moins fiable - un `git clone`
- * la réécrit, elle vaut donc l'heure du build sur Vercel - mais toujours
+ * la réécrit, elle vaut donc l'heure du build sur l'hébergeur - mais toujours
  * préférable à une date qui bouge à chaque revalidation.
  */
 let dateDonneesMemo: string | null = null;

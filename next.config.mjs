@@ -1,5 +1,3 @@
-import type { NextConfig } from "next";
-
 /**
  * Les images du blog (à la une et dans les articles) sont servies par le
  * WordPress headless : `next/image` doit être autorisé à les optimiser.
@@ -8,10 +6,17 @@ const wordpress = process.env.WORDPRESS_URL
   ? new URL(process.env.WORDPRESS_URL)
   : null;
 
-const nextConfig: NextConfig = {
-  // better-sqlite3 est un module natif : il doit rester hors du bundle, et le
-  // fichier .db doit être embarqué dans les fonctions serverless Vercel.
-  serverExternalPackages: ["better-sqlite3"],
+/**
+ * Configuration en JavaScript et non en TypeScript : sur Hostinger, la glibc
+ * est trop ancienne pour le compilateur SWC natif, et Next.js ne sait pas
+ * compiler un `next.config.ts` avec sa version WebAssembly.
+ *
+ * @type {import("next").NextConfig}
+ */
+const nextConfig = {
+  // La base est lue par `node:sqlite` (module intégré, rien à embarquer). Le
+  // fichier .db doit suivre le serveur : la règle de traçage le garde aussi
+  // dans une sortie `standalone`.
   outputFileTracingIncludes: {
     "/**": ["./data/annuaire.db", "./data/annuaire.meta.json"],
   },
@@ -19,7 +24,7 @@ const nextConfig: NextConfig = {
     remotePatterns: wordpress
       ? [
           {
-            protocol: wordpress.protocol.replace(":", "") as "http" | "https",
+            protocol: wordpress.protocol.replace(":", ""),
             hostname: wordpress.hostname,
             pathname: `${wordpress.pathname.replace(/\/$/, "")}/wp-content/uploads/**`,
           },

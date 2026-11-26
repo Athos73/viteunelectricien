@@ -37,8 +37,8 @@ export default function Page() {
         <section>
           <h2 className="text-lg font-semibold text-slate-900">Hébergeur</h2>
           <p className="mt-2">
-            Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723,
-            États-Unis - vercel.com.
+            Hostinger International Ltd., 61 Lordou Vironos Street, 6023
+            Larnaca, Chypre - hostinger.fr.
           </p>
         </section>
 
