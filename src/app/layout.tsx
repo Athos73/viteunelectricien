@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
@@ -9,14 +9,18 @@ import { CtaFlottant } from "@/components/CtaFlottant";
 import { metier } from "@/config/metier";
 import { BASE_URL } from "@/lib/site";
 
-const inter = Inter({
+// Polices hébergées dans le dépôt (sous-ensemble latin, licence OFL) : la
+// compilation chez Hostinger ne dépend pas de Google Fonts.
+const inter = localFont({
+  src: "../assets/polices/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
-const jakarta = Plus_Jakarta_Sans({
+const jakarta = localFont({
+  src: "../assets/polices/plus-jakarta-sans-latin.woff2",
   variable: "--font-jakarta",
-  subsets: ["latin"],
+  weight: "200 800",
   display: "swap",
 });
 
