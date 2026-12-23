@@ -74,12 +74,30 @@ export default async function Page({ params }: Props) {
     publisher: { "@type": "Organization", name: metier.nomSite, url: absolu("/") },
   };
 
+  const jsonLdFaq = a.faq.length > 0 && {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: a.faq.map((q) => ({
+      "@type": "Question",
+      name: q.question,
+      acceptedAnswer: { "@type": "Answer", text: q.reponse },
+    })),
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      {jsonLdFaq && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLdFaq).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
 
       <article>
         <header className="relative overflow-hidden border-b border-hairline/60 bg-gradient-to-b from-sky-50 via-white to-surface pt-10 pb-12 lg:pt-14">

@@ -58,8 +58,11 @@ export type ResumeArticle = {
   categories: Categorie[];
 };
 
+export type QuestionFaq = { question: string; reponse: string };
+
 export type Article = ResumeArticle & {
   contenu: string;
+  faq: QuestionFaq[];
   seo: {
     titre: string | null;
     description: string | null;
@@ -88,6 +91,9 @@ type WpPost = {
   excerpt: WpRendu;
   content: WpRendu;
   // Présent quand Yoast SEO est installé : Wisewand y dépose titre et méta.
+  // Déposé par le connecteur article-seo-geo : JSON [{question, reponse}].
+  // WordPress renvoie un tableau vide à la place de l'objet sans aucune méta.
+  meta?: { asg_faq?: string } | unknown[];
   yoast_head_json?: {
     title?: string;
     description?: string;
@@ -245,6 +251,28 @@ function assainit(html: string): string {
     .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
 }
 
+/**
+ * FAQ de l'article pour le balisage FAQPage. Une méta absente ou mal formée
+ * donne une liste vide : elle ne doit jamais empêcher l'article de s'afficher.
+ */
+function lisFaq(meta: WpPost["meta"]): QuestionFaq[] {
+  const brut = meta && !Array.isArray(meta) ? meta.asg_faq : undefined;
+  if (!brut) return [];
+  try {
+    const liste: unknown = JSON.parse(brut);
+    if (!Array.isArray(liste)) return [];
+    return liste
+      .filter(
+        (q): q is QuestionFaq =>
+          typeof q?.question === "string" && typeof q?.reponse === "string",
+      )
+      .map((q) => ({ question: texteBrut(q.question), reponse: texteBrut(q.reponse) }))
+      .filter((q) => q.question && q.reponse);
+  } catch {
+    return [];
+  }
+}
+
 /* ---------- Lectures ---------- */
 
 const CHAMPS_LISTE =
@@ -274,6 +302,7 @@ export async function article(slug: string): Promise<Article | null> {
   return {
     ...resume(p),
     contenu: sansCadratin(assainit(reecritLiens(p.content.rendered))),
+    faq: lisFaq(p.meta),
     seo: {
       titre: p.yoast_head_json?.title ? sansCadratin(p.yoast_head_json.title) : null,
       description: p.yoast_head_json?.description
